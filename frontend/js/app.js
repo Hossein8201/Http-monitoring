@@ -37,10 +37,6 @@ authTabs.forEach((tab) => {
     tab.addEventListener("click", () => setAuthMode(tab.dataset.authMode));
 });
 
-document.getElementById("add-url-button").addEventListener("click", () => {
-    document.getElementById("add-url-dialog").showModal();
-});
-
 document.querySelectorAll("[data-close-dialog]").forEach((button) => {
     button.addEventListener("click", () => button.closest("dialog").close());
 });
