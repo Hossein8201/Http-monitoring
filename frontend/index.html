@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Monitor HTTP endpoints, check their status, and review daily statistics and alerts.">
+    <title>HTTP Monitor</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Authentication is the default view until the user signs in. -->
+    <main id="auth-view" class="auth-view">
+        <div class="auth-card">
+            <header class="auth-header">
+                <div class="brand-mark" aria-hidden="true">H</div>
+                <h1>HTTP Monitor</h1>
+                <p>Monitor the availability of your web services.</p>
+            </header>
+
+            <div class="auth-switch" role="group" aria-label="Authentication mode">
+                <button type="button" class="auth-tab" data-auth-mode="login" aria-pressed="true">Sign in</button>
+                <button type="button" class="auth-tab" data-auth-mode="register" aria-pressed="false">Register</button>
+            </div>
+
+            <form id="login-form" class="form-stack">
+                <div class="field">
+                    <label for="login-username">Username</label>
+                    <input id="login-username" name="username" type="text" autocomplete="username"
+                           placeholder="Enter your username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" required>
+                </div>
+                <div class="field">
+                    <label for="login-password">Password</label>
+                    <input id="login-password" name="password" type="password" autocomplete="current-password"
+                           placeholder="Enter your password" minlength="8" maxlength="64" required>
+                </div>
+                <button class="button button-primary auth-submit" type="submit">Sign in</button>
+            </form>
+
+            <form id="register-form" class="form-stack" hidden>
+                <div class="field">
+                    <label for="register-username">Username</label>
+                    <input id="register-username" name="username" type="text" autocomplete="username"
+                           placeholder="Choose a username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+"
+                           aria-describedby="username-hint" required>
+                    <small id="username-hint">3–32 letters, numbers, or underscores.</small>
+                </div>
+                <div class="field">
+                    <label for="register-password">Password</label>
+                    <input id="register-password" name="password" type="password" autocomplete="new-password"
+                           placeholder="Choose a password" minlength="8" maxlength="64"
+                           aria-describedby="password-hint" required>
+                    <small id="password-hint">8–64 characters.</small>
+                </div>
+                <button class="button button-primary auth-submit" type="submit">Create account</button>
+            </form>
+
+            <p id="auth-message" class="message" role="status" aria-live="polite" hidden></p>
+        </div>
+    </main>
+
+    <!-- Dashboard data will be rendered from API responses. -->
+    <div id="dashboard-view" hidden>
+        <header class="app-header">
+            <div class="header-content">
+                <div class="brand">
+                    <span class="brand-mark brand-mark-small" aria-hidden="true">H</span>
+                    <span>HTTP Monitor</span>
+                </div>
+                <button id="logout-button" class="button button-header" type="button">Log out</button>
+            </div>
+        </header>
+
+        <main class="dashboard-content">
+            <div class="page-heading">
+                <h1>Monitoring dashboard</h1>
+                <button id="add-url-button" class="button button-primary" type="button">+ Add URL</button>
+            </div>
+
+            <section class="overview" aria-label="Monitoring overview">
+                <article class="summary-card">
+                    <span class="summary-label">Monitored URLs</span>
+                    <strong id="total-urls" class="summary-value">—</strong>
+                </article>
+                <article class="summary-card">
+                    <span class="summary-label"><span class="status-dot dot-up"></span> Up</span>
+                    <strong id="up-urls" class="summary-value">—</strong>
+                </article>
+                <article class="summary-card">
+                    <span class="summary-label"><span class="status-dot dot-down"></span> Down</span>
+                    <strong id="down-urls" class="summary-value">—</strong>
+                </article>
+                <article class="summary-card">
+                    <span class="summary-label"><span class="status-dot dot-pending"></span> Pending</span>
+                    <strong id="pending-urls" class="summary-value">—</strong>
+                </article>
+            </section>
+
+            <section class="panel urls-panel" aria-labelledby="urls-heading">
+                <div class="panel-header">
+                    <h2 id="urls-heading">Monitored URLs</h2>
+                    <button id="refresh-urls-button" class="button button-secondary" type="button" disabled>Refresh</button>
+                </div>
+                <p id="urls-message" class="message" role="status" aria-live="polite" hidden></p>
+
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Monitored URLs table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">URL</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Interval</th>
+                                <th scope="col">Threshold</th>
+                                <th scope="col">Last check</th>
+                                <th scope="col">HTTP code</th>
+                                <th scope="col">Failures</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="urls-table-body">
+                            <tr><td class="empty-cell" colspan="8">No URLs loaded.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="monitoring-details" aria-labelledby="details-heading">
+                <div class="details-heading">
+                    <h2 id="details-heading">Monitoring details</h2>
+                    <div class="field url-selector">
+                        <label for="monitoring-url">Monitored URL</label>
+                        <select id="monitoring-url" disabled>
+                            <option value="">Select a URL</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="details-grid">
+                    <section class="panel" aria-labelledby="statistics-heading">
+                        <div class="panel-header">
+                            <h2 id="statistics-heading">Daily statistics</h2>
+                        </div>
+                        <div class="panel-content">
+                            <form id="statistics-form" class="statistics-form">
+                                <div class="field">
+                                    <label for="statistics-date">Date (UTC)</label>
+                                    <input id="statistics-date" name="date" type="date" required>
+                                </div>
+                                <button id="load-statistics-button" class="button button-secondary" type="submit" disabled>View statistics</button>
+                            </form>
+                            <p id="statistics-message" class="message" role="status" aria-live="polite" hidden></p>
+
+                            <dl class="statistics-metrics">
+                                <div><dt>Total checks</dt><dd id="total-checks">—</dd></div>
+                                <div><dt>Successful</dt><dd id="successful-checks" class="text-up">—</dd></div>
+                                <div><dt>Failed</dt><dd id="failed-checks" class="text-down">—</dd></div>
+                            </dl>
+                            <div id="statistics-chart" class="statistics-chart" role="img" aria-label="No statistics loaded">
+                                <div id="successful-bar" class="chart-bar chart-success"></div>
+                                <div id="failed-bar" class="chart-bar chart-failure"></div>
+                            </div>
+                            <div class="chart-legend">
+                                <span><span class="status-dot dot-up"></span> Successful</span>
+                                <span><span class="status-dot dot-down"></span> Failed</span>
+                            </div>
+                            <p id="statistics-empty" class="empty-note">Select a URL and date to view its checks.</p>
+                        </div>
+                    </section>
+
+                    <section class="panel" aria-labelledby="alerts-heading">
+                        <div class="panel-header">
+                            <h2 id="alerts-heading">Alerts</h2>
+                        </div>
+                        <p id="alerts-message" class="message" role="status" aria-live="polite" hidden></p>
+                        <div class="table-scroll" tabindex="0" role="region" aria-label="Alerts table">
+                            <table class="alerts-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Time</th>
+                                        <th scope="col">Failures</th>
+                                        <th scope="col">Threshold</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="alerts-table-body">
+                                    <tr><td class="empty-cell" colspan="3">Select a URL to view its alerts.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Native dialogs keep URL forms separate from the monitoring table. -->
+    <dialog id="add-url-dialog" aria-labelledby="add-url-heading">
+        <div class="dialog-header">
+            <h2 id="add-url-heading">Add a monitored URL</h2>
+            <button type="button" class="close-button" data-close-dialog aria-label="Close dialog">×</button>
+        </div>
+        <form id="add-url-form" class="form-stack dialog-form">
+            <div class="field">
+                <label for="new-url">URL</label>
+                <input id="new-url" name="url" type="url" placeholder="https://example.com" pattern="https?://.+" maxlength="2048" required>
+            </div>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="new-interval">Check interval (seconds)</label>
+                    <input id="new-interval" name="interval_seconds" type="number" min="30" max="300" step="1" value="60" required>
+                </div>
+                <div class="field">
+                    <label for="new-threshold">Failure threshold</label>
+                    <input id="new-threshold" name="failure_threshold" type="number" min="0" max="100" step="1" value="3" required>
+                </div>
+            </div>
+            <p id="add-url-message" class="message" role="status" aria-live="polite" hidden></p>
+            <div class="dialog-actions">
+                <button type="button" class="button button-secondary" data-close-dialog>Cancel</button>
+                <button type="submit" class="button button-primary">Add URL</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="edit-url-dialog" aria-labelledby="edit-url-heading">
+        <div class="dialog-header">
+            <h2 id="edit-url-heading">Edit monitoring settings</h2>
+            <button type="button" class="close-button" data-close-dialog aria-label="Close dialog">×</button>
+        </div>
+        <form id="edit-url-form" class="form-stack dialog-form">
+            <div class="field">
+                <label for="edit-url">URL</label>
+                <input id="edit-url" type="url" readonly>
+            </div>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="edit-interval">Check interval (seconds)</label>
+                    <input id="edit-interval" name="interval_seconds" type="number" min="30" max="300" step="1" required>
+                </div>
+                <div class="field">
+                    <label for="edit-threshold">Failure threshold</label>
+                    <input id="edit-threshold" name="failure_threshold" type="number" min="0" max="100" step="1" required>
+                </div>
+            </div>
+            <p id="edit-url-message" class="message" role="status" aria-live="polite" hidden></p>
+            <div class="dialog-actions">
+                <button type="button" class="button button-secondary" data-close-dialog>Cancel</button>
+                <button type="submit" class="button button-primary">Save changes</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
