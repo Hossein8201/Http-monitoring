@@ -1,0 +1,14 @@
+# Dependencies and logs
+node_modules/
+*.log
+
+# Local configuration
+.env
+.env.local
+
+# Assignment document (not part of the submitted code)
+frontend-http-monitor.pdf
+
+# Operating system files
+.DS_Store
+Thumbs.db
