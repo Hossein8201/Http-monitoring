@@ -18,8 +18,8 @@
             </header>
 
             <div class="auth-switch" role="group" aria-label="Authentication mode">
-                <button type="button" class="auth-tab" data-auth-mode="login" aria-pressed="true">Sign in</button>
-                <button type="button" class="auth-tab" data-auth-mode="register" aria-pressed="false">Register</button>
+                <button type="button" class="auth-tab" data-auth-mode="login" aria-pressed="true" aria-controls="login-form">Sign in</button>
+                <button type="button" class="auth-tab" data-auth-mode="register" aria-pressed="false" aria-controls="register-form">Register</button>
             </div>
 
             <form id="login-form" class="form-stack">
@@ -74,14 +74,17 @@
 
         <main class="dashboard-content">
             <div class="page-heading">
-                <h1>Monitoring dashboard</h1>
+                <h1 id="dashboard-heading" tabindex="-1">Monitoring dashboard</h1>
                 <button id="add-url-button" class="button button-primary" type="button" disabled>+ Add URL</button>
             </div>
 
             <section class="overview" aria-label="Monitoring overview">
                 <article class="summary-card">
                     <span class="summary-label">Monitored URLs</span>
-                    <strong id="total-urls" class="summary-value">—</strong>
+                    <div class="summary-count">
+                        <strong id="total-urls" class="summary-value">-</strong>
+                        <span class="summary-limit" title="Maximum 20 URLs per user">/ 20</span>
+                    </div>
                 </article>
                 <article class="summary-card">
                     <span class="summary-label"><span class="status-dot dot-up"></span> Up</span>
@@ -105,21 +108,21 @@
                 <p id="urls-message" class="message" role="status" aria-live="polite" hidden></p>
 
                 <div class="table-scroll" tabindex="0" role="region" aria-label="Monitored URLs table">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th scope="col">URL</th>
-                                <th scope="col">Status</th>
-                                <th scope="col">Interval</th>
-                                <th scope="col">Threshold</th>
-                                <th scope="col">Last check (UTC)</th>
-                                <th scope="col">HTTP code</th>
-                                <th scope="col">Failures</th>
-                                <th scope="col">Actions</th>
+                    <table role="table">
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th scope="col" role="columnheader">URL</th>
+                                <th scope="col" role="columnheader">Status</th>
+                                <th scope="col" role="columnheader">Interval</th>
+                                <th scope="col" role="columnheader">Threshold</th>
+                                <th scope="col" role="columnheader">Last check (UTC)</th>
+                                <th scope="col" role="columnheader">HTTP code</th>
+                                <th scope="col" role="columnheader">Failures</th>
+                                <th scope="col" role="columnheader">Actions</th>
                             </tr>
                         </thead>
-                        <tbody id="urls-table-body">
-                            <tr><td class="empty-cell" colspan="8">No URLs loaded.</td></tr>
+                        <tbody id="urls-table-body" role="rowgroup">
+                            <tr class="empty-row" role="row"><td class="empty-cell" role="cell" colspan="8">No URLs loaded.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -204,16 +207,19 @@
         <form id="add-url-form" class="form-stack dialog-form">
             <div class="field">
                 <label for="new-url">URL</label>
-                <input id="new-url" name="url" type="url" placeholder="https://example.com" pattern="https?://.+" maxlength="2048" required>
+                <input id="new-url" name="url" type="url" placeholder="https://example.com" pattern="https?://.+" maxlength="2048" aria-describedby="new-url-hint" required>
+                <small id="new-url-hint">Use an address beginning with http:// or https://.</small>
             </div>
             <div class="form-grid">
                 <div class="field">
                     <label for="new-interval">Check interval (seconds)</label>
-                    <input id="new-interval" name="interval_seconds" type="number" min="30" max="300" step="1" value="60" required>
+                    <input id="new-interval" name="interval_seconds" type="number" min="30" max="300" step="1" value="60" aria-describedby="new-interval-hint" required>
+                    <small id="new-interval-hint">30-300 seconds</small>
                 </div>
                 <div class="field">
                     <label for="new-threshold">Failure threshold</label>
-                    <input id="new-threshold" name="failure_threshold" type="number" min="0" max="100" step="1" value="3" required>
+                    <input id="new-threshold" name="failure_threshold" type="number" min="0" max="100" step="1" value="3" aria-describedby="new-threshold-hint" required>
+                    <small id="new-threshold-hint">0-100 failures</small>
                 </div>
             </div>
             <p id="add-url-message" class="message" role="status" aria-live="polite" hidden></p>
@@ -237,11 +243,13 @@
             <div class="form-grid">
                 <div class="field">
                     <label for="edit-interval">Check interval (seconds)</label>
-                    <input id="edit-interval" name="interval_seconds" type="number" min="30" max="300" step="1" required>
+                    <input id="edit-interval" name="interval_seconds" type="number" min="30" max="300" step="1" aria-describedby="edit-interval-hint" required>
+                    <small id="edit-interval-hint">30-300 seconds</small>
                 </div>
                 <div class="field">
                     <label for="edit-threshold">Failure threshold</label>
-                    <input id="edit-threshold" name="failure_threshold" type="number" min="0" max="100" step="1" required>
+                    <input id="edit-threshold" name="failure_threshold" type="number" min="0" max="100" step="1" aria-describedby="edit-threshold-hint" required>
+                    <small id="edit-threshold-hint">0-100 failures</small>
                 </div>
             </div>
             <p id="edit-url-message" class="message" role="status" aria-live="polite" hidden></p>

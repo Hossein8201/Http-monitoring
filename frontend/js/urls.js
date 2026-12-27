@@ -86,6 +86,9 @@ function renderOverview(urls) {
 function renderEmptyTable(text) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
+    row.className = "empty-row";
+    row.setAttribute("role", "row");
+    cell.setAttribute("role", "cell");
     cell.colSpan = 8;
     cell.className = "empty-cell";
     cell.textContent = text;
@@ -93,8 +96,10 @@ function renderEmptyTable(text) {
     tableBody.replaceChildren(row);
 }
 
-function addCell(row, value) {
+function addCell(row, value, label) {
     const cell = document.createElement("td");
+    cell.dataset.label = label;
+    cell.setAttribute("role", "cell");
     cell.textContent = value;
     row.append(cell);
     return cell;
@@ -119,15 +124,16 @@ function createStatusBadge(status) {
 // Build each row with text nodes so API values cannot be interpreted as HTML.
 function createUrlRow(url) {
     const row = document.createElement("tr");
-    addCell(row, url.url);
-    addCell(row, "").append(createStatusBadge(url.status));
-    addCell(row, `${url.interval_seconds}s`);
-    addCell(row, url.failure_threshold);
+    row.setAttribute("role", "row");
+    addCell(row, url.url, "URL");
+    addCell(row, "", "Status").append(createStatusBadge(url.status));
+    addCell(row, `${url.interval_seconds}s`, "Interval");
+    addCell(row, url.failure_threshold, "Threshold");
 
     const checked = url.last_checked_at !== null;
-    addCell(row, checked ? formatDateTime(url.last_checked_at) : "Not checked yet");
-    addCell(row, url.last_status_code ?? (checked ? "No response" : "-"));
-    addCell(row, url.consecutive_failures);
+    addCell(row, checked ? formatDateTime(url.last_checked_at) : "Not checked yet", "Last check (UTC)");
+    addCell(row, url.last_status_code ?? (checked ? "No response" : "-"), "HTTP code");
+    addCell(row, url.consecutive_failures, "Failures");
 
     const editButton = document.createElement("button");
     editButton.type = "button";
@@ -137,7 +143,7 @@ function createUrlRow(url) {
     editButton.disabled = Boolean(activeRequest || activeMutationRequest);
     editButton.setAttribute("aria-label", `Edit monitoring settings for URL ${url.id}`);
     editButton.addEventListener("click", () => openEditDialog(url.id));
-    addCell(row, "").append(editButton);
+    addCell(row, "", "Actions").append(editButton);
 
     return row;
 }
@@ -154,12 +160,14 @@ function renderUrlSelector(urls) {
         const duplicates = urls.filter((item) => item.url === url.url).length > 1;
         option.value = String(url.id);
         option.textContent = duplicates ? `${url.url} (ID: ${url.id})` : url.url;
+        option.title = option.textContent;
         return option;
     });
 
     urlSelector.replaceChildren(placeholder, ...options);
     urlSelector.disabled = urls.length === 0;
     urlSelector.value = urls.some((url) => String(url.id) === selectedId) ? selectedId : "";
+    urlSelector.title = urlSelector.selectedOptions[0]?.textContent ?? "";
 
     if (urlSelector.value !== selectedId) {
         urlSelector.dispatchEvent(new Event("change"));
@@ -407,7 +415,7 @@ export async function loadUrls() {
     showMessage(message, "Loading monitored URLs...");
 
     if (monitoredUrls === null) {
-        renderEmptyTable("Loading monitored URLs...");
+        tableBody.replaceChildren();
     }
 
     try {
@@ -472,6 +480,10 @@ export function initUrls() {
     addUrlButton.addEventListener("click", openAddDialog);
     addForm.addEventListener("submit", submitNewUrl);
     editForm.addEventListener("submit", submitEditUrl);
+
+    urlSelector.addEventListener("change", () => {
+        urlSelector.title = urlSelector.selectedOptions[0]?.textContent ?? "";
+    });
 
     addForm.addEventListener("input", () => {
         if (!activeMutationRequest) {

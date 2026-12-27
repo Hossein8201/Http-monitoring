@@ -22,6 +22,7 @@ function setAuthMode(mode) {
 
 // Keep view changes separate from authentication and session management.
 function showAuth(mode = "login") {
+    const wasDashboardVisible = !dashboardView.hidden;
     document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
     resetUrls();
     resetStatistics();
@@ -29,11 +30,16 @@ function showAuth(mode = "login") {
     dashboardView.hidden = true;
     authView.hidden = false;
     setAuthMode(mode);
+
+    if (wasDashboardVisible) {
+        document.getElementById("login-username").focus();
+    }
 }
 
 function showDashboard() {
     authView.hidden = true;
     dashboardView.hidden = false;
+    document.getElementById("dashboard-heading").focus();
     loadUrls();
 }
 
