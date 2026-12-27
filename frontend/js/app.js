@@ -1,3 +1,5 @@
+import { initRegistration } from "./auth.js";
+
 const authView = document.getElementById("auth-view");
 const dashboardView = document.getElementById("dashboard-view");
 const loginForm = document.getElementById("login-form");
@@ -42,3 +44,5 @@ document.querySelectorAll("[data-close-dialog]").forEach((button) => {
 
 // Forms use JavaScript requests instead of navigating to another page.
 document.addEventListener("submit", (event) => event.preventDefault());
+
+initRegistration();
