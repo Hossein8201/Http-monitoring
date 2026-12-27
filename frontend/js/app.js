@@ -1,4 +1,4 @@
-import { initRegistration } from "./auth.js";
+import { initAuthentication } from "./auth.js";
 
 const authView = document.getElementById("auth-view");
 const dashboardView = document.getElementById("dashboard-view");
@@ -17,15 +17,15 @@ function setAuthMode(mode) {
     });
 }
 
-// Authentication will call these functions after login and logout.
-export function showAuth(mode = "login") {
+// Keep view changes separate from authentication and session management.
+function showAuth(mode = "login") {
     document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
     dashboardView.hidden = true;
     authView.hidden = false;
     setAuthMode(mode);
 }
 
-export function showDashboard() {
+function showDashboard() {
     authView.hidden = true;
     dashboardView.hidden = false;
 }
@@ -45,4 +45,7 @@ document.querySelectorAll("[data-close-dialog]").forEach((button) => {
 // Forms use JavaScript requests instead of navigating to another page.
 document.addEventListener("submit", (event) => event.preventDefault());
 
-initRegistration();
+initAuthentication({
+    onAuthenticated: showDashboard,
+    onSignedOut: showAuth,
+});
