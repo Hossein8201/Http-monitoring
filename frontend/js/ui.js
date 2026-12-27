@@ -14,3 +14,18 @@ export function setButtonLoading(button, isLoading, label) {
     button.disabled = isLoading;
     button.textContent = label;
 }
+
+const dateTimeFormatter = new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "medium",
+    timeZone: "UTC",
+});
+
+export function formatDateTime(value) {
+    if (!value) {
+        return "-";
+    }
+
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Unknown" : dateTimeFormatter.format(date);
+}

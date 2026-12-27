@@ -23,6 +23,7 @@ export async function apiRequest(path, options = {}) {
         method = "GET",
         body,
         authenticated = true,
+        signal,
     } = options;
 
     const headers = { Accept: "application/json" };
@@ -41,6 +42,10 @@ export async function apiRequest(path, options = {}) {
 
     const requestOptions = { method, headers };
 
+    if (signal) {
+        requestOptions.signal = signal;
+    }
+
     if (body !== undefined) {
         headers["Content-Type"] = "application/json";
         requestOptions.body = JSON.stringify(body);
@@ -51,12 +56,17 @@ export async function apiRequest(path, options = {}) {
     // Fetch rejects on network errors, but not on HTTP error responses.
     try {
         response = await fetch(`${API_BASE_URL}${path}`, requestOptions);
-    } catch {
+    } catch (error) {
+        // A cancelled request is not a network failure.
+        if (signal?.aborted) {
+            throw error;
+        }
+
         throw new ApiError("Unable to connect to the server.", 0, "network_error");
     }
 
     // A failed login must not trigger the protected-session handler.
-    if (response.status === 401 && authenticated) {
+    if (response.status === 401 && authenticated && !signal?.aborted) {
         expireSession();
     }
 

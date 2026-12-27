@@ -1,4 +1,5 @@
 import { initAuthentication } from "./auth.js";
+import { initUrls, loadUrls, resetUrls } from "./urls.js";
 
 const authView = document.getElementById("auth-view");
 const dashboardView = document.getElementById("dashboard-view");
@@ -20,6 +21,7 @@ function setAuthMode(mode) {
 // Keep view changes separate from authentication and session management.
 function showAuth(mode = "login") {
     document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
+    resetUrls();
     dashboardView.hidden = true;
     authView.hidden = false;
     setAuthMode(mode);
@@ -28,6 +30,7 @@ function showAuth(mode = "login") {
 function showDashboard() {
     authView.hidden = true;
     dashboardView.hidden = false;
+    loadUrls();
 }
 
 authTabs.forEach((tab) => {
@@ -44,6 +47,8 @@ document.querySelectorAll("[data-close-dialog]").forEach((button) => {
 
 // Forms use JavaScript requests instead of navigating to another page.
 document.addEventListener("submit", (event) => event.preventDefault());
+
+initUrls();
 
 initAuthentication({
     onAuthenticated: showDashboard,
