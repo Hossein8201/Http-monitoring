@@ -185,6 +185,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .urls-panel td:first-child { min-width: 160px; max-width: 280px; overflow-wrap: anywhere; }
 .empty-cell { height: 115px; color: var(--muted); text-align: center; font-size: 0.9rem; }
 .urls-panel .empty-cell { min-width: 0; max-width: none; }
+.alert-source { display: block; margin-top: 4px; color: var(--muted); font-size: 0.75rem; }
 
 .status-dot { display: inline-block; flex-shrink: 0; width: 9px; height: 9px; border-radius: 50%; }
 .dot-up { background: var(--up); }

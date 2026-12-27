@@ -172,13 +172,14 @@
                     <section class="panel" aria-labelledby="alerts-heading">
                         <div class="panel-header">
                             <h2 id="alerts-heading">Alerts</h2>
+                            <button id="refresh-alerts-button" class="button button-secondary" type="button" disabled>Refresh</button>
                         </div>
                         <p id="alerts-message" class="message" role="status" aria-live="polite" hidden></p>
                         <div class="table-scroll" tabindex="0" role="region" aria-label="Alerts table">
                             <table class="alerts-table">
                                 <thead>
                                     <tr>
-                                        <th scope="col">Time</th>
+                                        <th scope="col">Time (UTC)</th>
                                         <th scope="col">Failures</th>
                                         <th scope="col">Threshold</th>
                                     </tr>

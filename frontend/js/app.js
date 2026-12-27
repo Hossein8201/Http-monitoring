@@ -1,6 +1,7 @@
 import { initAuthentication } from "./auth.js";
 import { initUrls, loadUrls, resetUrls } from "./urls.js";
 import { initStatistics, resetStatistics } from "./statistics.js";
+import { initAlerts, resetAlerts } from "./alerts.js";
 
 const authView = document.getElementById("auth-view");
 const dashboardView = document.getElementById("dashboard-view");
@@ -24,6 +25,7 @@ function showAuth(mode = "login") {
     document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
     resetUrls();
     resetStatistics();
+    resetAlerts();
     dashboardView.hidden = true;
     authView.hidden = false;
     setAuthMode(mode);
@@ -48,6 +50,7 @@ document.addEventListener("submit", (event) => event.preventDefault());
 
 initUrls();
 initStatistics();
+initAlerts();
 
 initAuthentication({
     onAuthenticated: showDashboard,
