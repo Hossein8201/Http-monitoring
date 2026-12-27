@@ -6,9 +6,6 @@ node_modules/
 .env
 .env.local
 
-# Assignment document (not part of the submitted code)
-frontend-http-monitor.pdf
-
 # Operating system files
 .DS_Store
 Thumbs.db
