@@ -13,11 +13,30 @@ const intervalInput = document.getElementById("new-interval");
 const thresholdInput = document.getElementById("new-threshold");
 const addMessage = document.getElementById("add-url-message");
 const addSubmitButton = addForm.querySelector('button[type="submit"]');
+const editDialog = document.getElementById("edit-url-dialog");
+const editForm = document.getElementById("edit-url-form");
+const editUrlInput = document.getElementById("edit-url");
+const editIntervalInput = document.getElementById("edit-interval");
+const editThresholdInput = document.getElementById("edit-threshold");
+const editMessage = document.getElementById("edit-url-message");
+const editSubmitButton = editForm.querySelector('button[type="submit"]');
 
 // null means the list has not been loaded; an empty array is a valid result.
 let monitoredUrls = null;
 let activeRequest = null;
-let activeAddRequest = null;
+let activeMutationRequest = null;
+let editingUrlId = null;
+
+// Serialize list refreshes and mutations to avoid replacing newer URL data.
+function syncListActions() {
+    const busy = Boolean(activeRequest || activeMutationRequest);
+    addUrlButton.disabled = busy || monitoredUrls === null;
+    refreshButton.disabled = busy;
+
+    tableBody.querySelectorAll("button[data-url-id]").forEach((button) => {
+        button.disabled = busy;
+    });
+}
 
 export function validateUrl(url) {
     if (url.length > 2048 || !/^https?:\/\//.test(url) || /[\s\\]/.test(url)) {
@@ -115,7 +134,9 @@ function createUrlRow(url) {
     editButton.className = "button button-secondary";
     editButton.textContent = "Edit";
     editButton.dataset.urlId = String(url.id);
-    editButton.disabled = true;
+    editButton.disabled = Boolean(activeRequest || activeMutationRequest);
+    editButton.setAttribute("aria-label", `Edit monitoring settings for URL ${url.id}`);
+    editButton.addEventListener("click", () => openEditDialog(url.id));
     addCell(row, "").append(editButton);
 
     return row;
@@ -172,7 +193,7 @@ function setAddFormLoading(isLoading) {
 }
 
 function openAddDialog() {
-    if (monitoredUrls === null || activeRequest || activeAddRequest) {
+    if (monitoredUrls === null || activeRequest || activeMutationRequest) {
         return;
     }
 
@@ -184,7 +205,7 @@ function openAddDialog() {
 async function submitNewUrl(event) {
     event.preventDefault();
 
-    if (activeAddRequest || activeRequest || monitoredUrls === null) {
+    if (activeMutationRequest || activeRequest || monitoredUrls === null) {
         return;
     }
 
@@ -204,12 +225,11 @@ async function submitNewUrl(event) {
     }
 
     const controller = new AbortController();
-    activeAddRequest = controller;
+    activeMutationRequest = controller;
 
     // Keep a refresh from replacing the successful creation result mid-request.
     setAddFormLoading(true);
-    addUrlButton.disabled = true;
-    refreshButton.disabled = true;
+    syncListActions();
     showMessage(addMessage, "Registering URL...");
 
     try {
@@ -223,7 +243,7 @@ async function submitNewUrl(event) {
             signal: controller.signal,
         });
 
-        if (activeAddRequest !== controller) {
+        if (activeMutationRequest !== controller) {
             return;
         }
 
@@ -241,24 +261,140 @@ async function submitNewUrl(event) {
 
         showMessage(message, `URL added successfully: ${created.url}`, "success");
     } catch (error) {
-        if (activeAddRequest !== controller) {
+        if (activeMutationRequest !== controller) {
             return;
         }
 
         const errorMessage = error instanceof ApiError ? error.message : "Unable to add the URL.";
         showMessage(addDialog.open ? addMessage : message, errorMessage, "error");
     } finally {
-        if (activeAddRequest === controller) {
-            activeAddRequest = null;
+        if (activeMutationRequest === controller) {
+            activeMutationRequest = null;
             setAddFormLoading(false);
-            addUrlButton.disabled = false;
-            refreshButton.disabled = false;
+            syncListActions();
+        }
+    }
+}
+
+function setEditFormLoading(isLoading) {
+    editIntervalInput.disabled = isLoading;
+    editThresholdInput.disabled = isLoading;
+    setButtonLoading(editSubmitButton, isLoading, isLoading ? "Saving changes..." : "Save changes");
+}
+
+function openEditDialog(urlId) {
+    if (monitoredUrls === null || activeRequest || activeMutationRequest) {
+        return;
+    }
+
+    const url = monitoredUrls.find((item) => item.id === urlId);
+
+    if (!url) {
+        showMessage(message, "URL not found. Refresh the list and try again.", "error");
+        return;
+    }
+
+    editingUrlId = url.id;
+    editUrlInput.value = url.url;
+    editIntervalInput.value = url.interval_seconds;
+    editThresholdInput.value = url.failure_threshold;
+    showMessage(editMessage, "");
+    editDialog.showModal();
+}
+
+async function submitEditUrl(event) {
+    event.preventDefault();
+
+    if (!editDialog.open || activeRequest || activeMutationRequest || monitoredUrls === null) {
+        return;
+    }
+
+    const original = monitoredUrls.find((url) => url.id === editingUrlId);
+
+    if (!original) {
+        showMessage(editMessage, "URL not found. Refresh the list and try again.", "error");
+        return;
+    }
+
+    const interval = editIntervalInput.valueAsNumber;
+    const threshold = editThresholdInput.valueAsNumber;
+    const validationError = validateMonitoringSettings(interval, threshold);
+
+    if (validationError) {
+        showMessage(editMessage, validationError, "error");
+        return;
+    }
+
+    // PATCH accepts one or both settings, but an empty request is invalid.
+    const changes = {};
+
+    if (interval !== original.interval_seconds) {
+        changes.interval_seconds = interval;
+    }
+
+    if (threshold !== original.failure_threshold) {
+        changes.failure_threshold = threshold;
+    }
+
+    if (Object.keys(changes).length === 0) {
+        showMessage(editMessage, "No changes to save.");
+        return;
+    }
+
+    const controller = new AbortController();
+    activeMutationRequest = controller;
+    setEditFormLoading(true);
+    syncListActions();
+    showMessage(editMessage, "Updating monitoring settings...");
+
+    try {
+        const updated = await apiRequest(`/urls/${original.id}`, {
+            method: "PATCH",
+            body: changes,
+            signal: controller.signal,
+        });
+
+        if (activeMutationRequest !== controller) {
+            return;
+        }
+
+        // A PATCH response must preserve the identity of the selected URL.
+        if (updated.id !== original.id || updated.url !== original.url) {
+            throw new ApiError(
+                "The server returned a different URL. No row was updated. Refresh the list and try again.",
+                200,
+                "invalid_response",
+            );
+        }
+
+        saveUrl(updated);
+        editingUrlId = null;
+        editForm.reset();
+        showMessage(editMessage, "");
+
+        if (editDialog.open) {
+            editDialog.close();
+        }
+
+        showMessage(message, `Monitoring settings updated: ${updated.url}`, "success");
+    } catch (error) {
+        if (activeMutationRequest !== controller) {
+            return;
+        }
+
+        const errorMessage = error instanceof ApiError ? error.message : "Unable to update monitoring settings.";
+        showMessage(editDialog.open ? editMessage : message, errorMessage, "error");
+    } finally {
+        if (activeMutationRequest === controller) {
+            activeMutationRequest = null;
+            setEditFormLoading(false);
+            syncListActions();
         }
     }
 }
 
 export async function loadUrls() {
-    if (activeAddRequest) {
+    if (activeMutationRequest) {
         return;
     }
 
@@ -267,7 +403,7 @@ export async function loadUrls() {
     activeRequest = controller;
 
     setButtonLoading(refreshButton, true, "Refreshing...");
-    addUrlButton.disabled = true;
+    syncListActions();
     showMessage(message, "Loading monitored URLs...");
 
     if (monitoredUrls === null) {
@@ -303,16 +439,17 @@ export async function loadUrls() {
         if (activeRequest === controller) {
             activeRequest = null;
             setButtonLoading(refreshButton, false, "Refresh");
-            addUrlButton.disabled = monitoredUrls === null;
+            syncListActions();
         }
     }
 }
 
 export function resetUrls() {
     activeRequest?.abort();
-    activeAddRequest?.abort();
+    activeMutationRequest?.abort();
     activeRequest = null;
-    activeAddRequest = null;
+    activeMutationRequest = null;
+    editingUrlId = null;
     monitoredUrls = null;
 
     renderOverview(null);
@@ -325,16 +462,26 @@ export function resetUrls() {
     addForm.reset();
     setAddFormLoading(false);
     showMessage(addMessage, "");
+    editForm.reset();
+    setEditFormLoading(false);
+    showMessage(editMessage, "");
 }
 
 export function initUrls() {
     refreshButton.addEventListener("click", loadUrls);
     addUrlButton.addEventListener("click", openAddDialog);
     addForm.addEventListener("submit", submitNewUrl);
+    editForm.addEventListener("submit", submitEditUrl);
 
     addForm.addEventListener("input", () => {
-        if (!activeAddRequest) {
+        if (!activeMutationRequest) {
             showMessage(addMessage, "");
+        }
+    });
+
+    editForm.addEventListener("input", () => {
+        if (!activeMutationRequest) {
+            showMessage(editMessage, "");
         }
     });
 }
