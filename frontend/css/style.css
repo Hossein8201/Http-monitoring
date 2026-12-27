@@ -203,6 +203,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .statistics-form { display: flex; align-items: flex-end; gap: 12px; }
 .statistics-form .field { flex: 1; }
 .statistics-form + .message { margin-top: 14px; }
+.statistics-context { margin-top: 18px; font-size: 0.85rem; color: var(--muted); }
 
 .statistics-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 24px 0 18px; }
 .statistics-metrics dt { font-size: 0.78rem; color: var(--muted); }
